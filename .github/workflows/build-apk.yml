@@ -36,6 +36,13 @@ jobs:
       - name: Generate Android scaffolding
         run: flutter create . --platforms=android --project-name tindahanx
 
+      - name: Disable R8 shrink for ML Kit compatibility
+        run: |
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false/' android/app/build.gradle
+            sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false/' android/app/build.gradle
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
