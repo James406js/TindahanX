@@ -1,0 +1,52 @@
+name: Build TindahanX APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip latest project archive
+        run: |
+          if ls *.zip 1>/dev/null 2>&1; then
+            ZIP=$(ls -t *.zip | head -n 1)
+            echo "Building from: $ZIP"
+            rm -rf build_src
+            mkdir -p build_src
+            unzip -o "$ZIP" -d build_src
+            PROJ=$(find build_src -maxdepth 2 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
+            cp -rf "$PROJ"/* .
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+
+      - name: Generate Android scaffolding
+        run: flutter create . --platforms=android --project-name tindahanx
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate custom TX app icon
+        run: dart run flutter_launcher_icons
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tindahanx-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
